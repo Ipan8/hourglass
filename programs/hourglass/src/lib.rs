@@ -58,8 +58,12 @@ pub const SUBSIDY_USDC: u64 = 6_931_472;
 pub const MAX_TRADE_USDC: u64 = 1_000_000_000;
 /// Minimum trade size: $0.10 of USDC (6 decimals).
 pub const MIN_TRADE_USDC: u64 = 100_000;
-/// USDC paid per winning share at resolution: $1.00 (6 decimals).
-pub const PAYOUT_PER_SHARE_USDC: u64 = 1_000_000;
+/// USDC base units paid per micro-share at resolution. Shares are
+/// micro-denominated throughout the LMSR math (1_000_000 micro-shares =
+/// 1 share = $1), so one micro-share pays exactly 1 base unit.
+/// (Was 1_000_000 — that overpaid by 1e6x and made every claim fail with
+/// InsufficientReserve; proven by the first devnet live-flow run, 5 Dec 2026.)
+pub const PAYOUT_PER_MICRO_SHARE_USDC: u64 = 1;
 /// A resolve price must be published inside [expiry, expiry + this].
 pub const RESOLVE_WINDOW_SECS: i64 = 600;
 /// Max age (seconds) the Pyth price may have versus the on-chain clock.
@@ -308,7 +312,9 @@ pub mod hourglass {
         Ok(())
     }
 
-    /// Claim winnings. Each winning share pays exactly $1 (PAYOUT_PER_SHARE_USDC).
+    /// Claim winnings. Each winning share pays exactly $1; shares are
+    /// micro-denominated, so the payout in USDC base units equals the
+    /// micro-share count (PAYOUT_PER_MICRO_SHARE_USDC = 1).
     /// Losing shares pay 0. One claim per position.
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         let market = &mut ctx.accounts.market;
@@ -323,7 +329,7 @@ pub mod hourglass {
         };
         require!(user_shares > 0, HourglassError::NoWinningShares);
         let payout = user_shares
-            .checked_mul(PAYOUT_PER_SHARE_USDC)
+            .checked_mul(PAYOUT_PER_MICRO_SHARE_USDC)
             .ok_or(HourglassError::MathOverflow)?;
         require!(
             ctx.accounts.vault.amount >= payout,
