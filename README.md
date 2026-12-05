@@ -10,11 +10,12 @@ Prediction markets today resolve slowly and by committee: a human (or a DAO vote
 decides the outcome, days later. Hourglass removes the human entirely:
 
 - Every hour a new binary market opens: **"Is SOL/USD >= $X at the next hour close?"**
-- You buy YES or NO shares in a constant-product AMM (USDC collateral).
+- You buy YES or NO shares priced by the logarithmic market scoring rule
+  (LMSR) AMM (USDC collateral).
 - At the hour close, `resolve` reads the **Pyth SOL/USD price update on-chain**,
   verifies it is the real Pyth account for the SOL/USD feed, checks the price
   was published inside the settlement window, and settles the market.
-- Winners claim their share of the reserve pro-rata. No resolver, no dispute
+- Each winning share pays exactly $1. No resolver, no dispute
   window, no trust.
 
 ## Why Solana
