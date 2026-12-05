@@ -1,0 +1,92 @@
+# Hourglass
+
+**Hourly prediction markets on Solana, auto-resolved by Pyth.**
+
+> Bet on where SOL closes next hour. Resolved automatically by the price feed. No one can rig it.
+
+## The idea
+
+Prediction markets today resolve slowly and by committee: a human (or a DAO vote)
+decides the outcome, days later. Hourglass removes the human entirely:
+
+- Every hour a new binary market opens: **"Is SOL/USD >= $X at the next hour close?"**
+- You buy YES or NO shares in a constant-product AMM (USDC collateral).
+- At the hour close, `resolve` reads the **Pyth SOL/USD price update on-chain**,
+  verifies it is the real Pyth account for the SOL/USD feed, checks the price
+  was published inside the settlement window, and settles the market.
+- Winners claim their share of the reserve pro-rata. No resolver, no dispute
+  window, no trust.
+
+## Why Solana
+
+- **Micro-fees** make $0.10 bets viable — impossible on chains where a trade
+  costs dollars.
+- **Pyth is native to Solana**: the price feed lives on-chain, so resolution
+  is a single program call, not an off-chain oracle round-trip.
+- **400ms finality**: a market can open, trade, and settle inside one hour.
+
+## Program
+
+One Anchor program (`programs/hourglass`), ~400 lines, 6 instructions:
+
+| Instruction | What it does |
+|---|---|
+| `create_market` | Open a market: strike (USD × 1e6) + expiry (unix ts). Anyone can create one. Creator deposits the $6.93 LMSR subsidy. |
+| `buy` | Buy YES/NO shares with USDC. Priced by the LMSR cost function. |
+| `sell` | Sell shares back for USDC at the LMSR cost difference. |
+| `resolve` | Settle from a Pyth PriceUpdateV2 account (feed + freshness verified). |
+| `claim` | Each winning share pays exactly $1. One claim per position. |
+| `sweep` | After resolution, if nobody holds the winning side — or after the 7-day claim window — the creator recovers the leftover vault balance. |
+
+Pricing is the **logarithmic market scoring rule (LMSR)**, the standard for
+binary prediction markets:
+
+```text
+C(q_yes, q_no) = b * ln(e^(q_yes/b) + e^(q_no/b)),  b = 10 shares
+p_yes = e^(q_yes/b) / (e^(q_yes/b) + e^(q_no/b)),   p_no = 1 - p_yes
+```
+
+- Buying YES raises p_yes; buying NO raises p_no. Prices always sum to 1.
+- A trade costs the difference of C before and after, so buy-then-sell
+  immediately returns (almost) exactly what you paid — no money pump.
+- The market maker's worst-case loss is bounded by b·ln(2) ≈ $6.93, funded
+  once by the creator as a subsidy at market creation. The vault can always
+  pay every winning share.
+- One winning share pays exactly $1 at resolution.
+
+Shares are **accounting entries** (Position PDAs), not SPL tokens — transferable
+shares are a planned v2 feature.
+
+## Status: live vs mocked
+
+- **Live (devnet):** the Anchor program, real Pyth price account, real USDC
+  (devnet mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`), real
+  buy/sell/resolve/claim transactions.
+- **Demo only:** devnet, not mainnet. The program hardcodes the devnet USDC
+  mint; mainnet is a one-line change (mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`).
+- **Not built:** transferable share tokens, leverage, multi-asset markets,
+  order book, native mobile app — all deliberately cut for the 3-day build.
+
+## Setup (from zero)
+
+```bash
+# Toolchain: Solana CLI + Anchor (via avm)
+solana --version   # 4.4.2
+anchor --version   # 1.x
+
+# Build + test
+anchor build
+anchor test        # localnet (Surfpool-backed); needs a local validator
+
+# Deploy to devnet (program id EvUS3UBj4sEafHMT4FuywK73bKQ8BVRdTCrr2iZ7PX1u)
+anchor deploy --provider.cluster devnet
+```
+
+## Frontend
+
+Next.js terminal in `app/`: live markets, countdown to hour close, live SOL
+price from Pyth via RPC, buy YES/NO, positions + history. Deploy: Vercel.
+
+## License
+
+MIT

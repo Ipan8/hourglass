@@ -1,0 +1,1 @@
+{"compilerOptions":{"esModuleInterop":true,"forceConsistentCasingInFileNames":true,"lib":["es2015"],"module":"commonjs","skipLibCheck":true,"target":"es2017","typeRoots":["./node_modules/@types"],"types":["mocha","chai","node"]}}
