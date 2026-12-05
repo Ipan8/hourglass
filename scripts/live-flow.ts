@@ -313,7 +313,11 @@ async function main() {
   const winShares = m.outcomeYes
     ? Number(posBefore.yesShares)
     : Number(posBefore.noShares);
-  const expectedPayout = winShares; // 1 share = 1_000_000 base units = $1; shares are in 1e6 units
+  // winShares is a MICRO-share count; 1 micro-share = 1 USDC base unit
+  // (1_000_000 micro-shares = 1 share = $1), so the payout in base units
+  // is exactly winShares — NOT winShares * 1_000_000 (that 1e6x error was
+  // the claim bug found in live-flow run 1, 5 Dec 2026).
+  const expectedPayout = winShares;
   console.log("winner:", winner.publicKey.toBase58(), "winning shares:", winShares, "expected payout (base units):", expectedPayout);
   const balBefore = Number((await getAccount(connection, winnerUsdc)).amount);
   const progWinner = m.outcomeYes ? program : program2;

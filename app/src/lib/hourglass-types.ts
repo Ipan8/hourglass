@@ -107,7 +107,9 @@ export type Hourglass = {
     {
       "name": "claim",
       "docs": [
-        "Claim winnings. Each winning share pays exactly $1 (PAYOUT_PER_SHARE_USDC).",
+        "Claim winnings. Each winning share pays exactly $1; shares are",
+        "micro-denominated, so the payout in USDC base units equals the",
+        "micro-share count (PAYOUT_PER_MICRO_SHARE_USDC = 1).",
         "Losing shares pay 0. One claim per position."
       ],
       "discriminator": [
@@ -626,6 +628,11 @@ export type Hourglass = {
       "code": 6016,
       "name": "mathOverflow",
       "msg": "Arithmetic overflow."
+    },
+    {
+      "code": 6017,
+      "name": "emptyVault",
+      "msg": "Vault is empty."
     }
   ],
   "types": [

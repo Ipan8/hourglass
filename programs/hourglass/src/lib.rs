@@ -387,7 +387,7 @@ pub mod hourglass {
             HourglassError::ClaimWindowOpen
         );
         let amount = ctx.accounts.vault.amount;
-        require!(amount > 0, HourglassError::NoWinningShares);
+        require!(amount > 0, HourglassError::EmptyVault);
 
         let creator_key = market.creator;
         let expiry_bytes = market.expiry_unix.to_le_bytes();
@@ -560,7 +560,7 @@ pub struct Trade<'info> {
         bump,
     )]
     pub position: Account<'info, Position>,
-    #[account(mut)]
+    #[account(mut, address = market.vault)]
     pub vault: Account<'info, TokenAccount>,
     #[account(mut, token::mint = usdc_mint, token::authority = buyer)]
     pub buyer_usdc: Account<'info, TokenAccount>,
@@ -594,7 +594,7 @@ pub struct Claim<'info> {
         bump = position.bump,
     )]
     pub position: Account<'info, Position>,
-    #[account(mut)]
+    #[account(mut, address = market.vault)]
     pub vault: Account<'info, TokenAccount>,
     #[account(mut, token::mint = usdc_mint, token::authority = claimer)]
     pub claimer_usdc: Account<'info, TokenAccount>,
@@ -609,7 +609,7 @@ pub struct Sweep<'info> {
     pub creator: Signer<'info>,
     #[account(mut, has_one = creator)]
     pub market: Account<'info, Market>,
-    #[account(mut)]
+    #[account(mut, address = market.vault)]
     pub vault: Account<'info, TokenAccount>,
     #[account(mut, token::mint = usdc_mint, token::authority = creator)]
     pub creator_usdc: Account<'info, TokenAccount>,
@@ -713,6 +713,8 @@ pub enum HourglassError {
     ClaimWindowOpen,
     #[msg("Arithmetic overflow.")]
     MathOverflow,
+    #[msg("Vault is empty.")]
+    EmptyVault,
 }
 
 #[cfg(test)]

@@ -174,7 +174,7 @@ function MarketCard({
   const doBuy = (sideYes: boolean) =>
     send(`buy-${sideYes ? "yes" : "no"}`, async () => {
       const { program, posPda, vault, buyerUsdc } = await tradeAccounts(sideYes);
-      if (usdc < MIN_TRADE_USDC || usdc > MAX_TRADE_USDC)
+      if (!Number.isFinite(usdc) || usdc < MIN_TRADE_USDC || usdc > MAX_TRADE_USDC)
         throw new Error("Amount must be $0.10 – $1,000");
       return program.methods
         .buy(sideYes, new BN(usdc))
@@ -544,8 +544,7 @@ function Terminal() {
           ·{" "}
           <a href="https://github.com/Ipan8/hourglass" target="_blank" rel="noreferrer">
             github.com/Ipan8/hourglass
-          </a>{" "}
-          (repo to be created)
+          </a>
         </p>
       </footer>
     </main>

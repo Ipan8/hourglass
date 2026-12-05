@@ -28,7 +28,7 @@ decides the outcome, days later. Hourglass removes the human entirely:
 
 ## Program
 
-One Anchor program (`programs/hourglass`), ~400 lines, 6 instructions:
+One Anchor program (`programs/hourglass`), ~800 lines, 6 instructions:
 
 | Instruction | What it does |
 |---|---|
@@ -77,7 +77,14 @@ anchor --version   # 1.x
 
 # Build + test
 anchor build
-anchor test        # localnet (Surfpool-backed); needs a local validator
+# Rust unit tests (LMSR math + Pyth normalization) — the runnable suite:
+cargo test --lib
+# NOTE: `anchor test` (TS integration tests in tests/) is BLOCKED on this VM:
+# the local validator panics on io_uring, and the TS suite creates a fresh
+# USDC mint while the program hardcodes the devnet mint, so it cannot pass
+# on any cluster as written. Integration coverage comes from the devnet
+# live-flow script instead: npx ts-node --transpile-only scripts/live-flow.ts
+# (see docs/devnet-runbook.md). Harness rework is a Round-2 QC decision.
 
 # Deploy to devnet (program id EvUS3UBj4sEafHMT4FuywK73bKQ8BVRdTCrr2iZ7PX1u)
 anchor deploy --provider.cluster devnet

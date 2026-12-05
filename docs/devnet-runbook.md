@@ -32,15 +32,16 @@ solana program show EvUS3UBj4sEafHMT4FuywK73bKQ8BVRdTCrr2iZ7PX1u --url devnet
 ## 2. Get devnet USDC
 
 Devnet USDC mint: `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`.
-Use the Solana faucet / a devnet USDC faucet, or mint from the
-test token account created by `anchor test` (the test suite creates its own
-mint — for a live run, use the real devnet mint).
+Get it from Circle's public faucet — it DOES support Solana Devnet
+(verified 5 Dec 2026): 20 testnet USDC per request, 1 per asset+network
+every 2h, no account, at https://faucet.circle.com (form + possible
+captcha, needs a browser). Do NOT use the test suite's mint (`anchor test`
+creates its own mint — a different mint, useless for a live run).
 
 ```bash
 # Create your USDC token account
 spl-token create-account 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
-# Fund it from a devnet USDC faucet (e.g. https://faucet.circle.com is
-# mainnet-only; use the Solana devnet faucet UI or a friend's transfer).
+# Fund it from https://faucet.circle.com (Solana Devnet, 20 USDC/request).
 ```
 
 ## 3. Live flow (scripted via anchor test on devnet)
@@ -66,9 +67,11 @@ with the test suite pointed at devnet). Steps:
 | SOL/USD push account | `H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG` |
 | SOL/USD sponsored push account | `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` |
 
-**Verification status (5 Dec 2026):** the sponsored push account returned
-`AccountNotFound` on one RPC check — re-verify both push accounts before the
-live run; if the sponsored account does not exist, use `H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG`.
+**Verification status (5 Dec 2026):** the sponsored push account
+`7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` is VERIFIED working —
+live-flow run 1 resolved from it (5 Dec ~17:55). Do NOT use
+`H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG`: it has EMPTY data and is
+System-owned, NOT a PriceUpdateV2 account.
 A push account only works for `resolve` if its publish time falls inside
 [expiry, expiry + 600s] AND the price is no older than 300s versus the
 on-chain clock at resolve time — so resolve promptly after expiry.
@@ -82,7 +85,7 @@ solana account H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG --url devnet --outpu
 The account data is a PriceUpdateV2 (pyth-solana-receiver-sdk 2.0.0, 134 bytes):
 Anchor discriminator (8) + write_authority (32) + verification_level (2) +
 price_message (feed_id 32, price i64, conf u64, exponent i32, publish_time i64,
-prev_price, prev_conf, prev_publish_time, ema_price, ema_conf) + posted_slot (8).
+prev_publish_time i64, ema_price i64, ema_conf u64) + posted_slot (8).
 `resolve` requires verification_level == Full (guardian-verified) — the push
 accounts posted through the Receiver program carry Full. If the live devnet run
 shows the account is Partial, switch `resolve` to
