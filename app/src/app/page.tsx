@@ -111,8 +111,14 @@ function MarketCard({
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [position, setPosition] = useState<PositionRow | null>(null);
+  // Hydration guard (F2, 7 Dec 2026): the page is server-rendered, so any
+  // text derived from Date.now() differs between SSR and hydration and
+  // throws React error #418. `mounted` is false during SSR/first render
+  // and true only after mount, so time-derived output renders client-only.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  const now = Math.floor(Date.now() / 1000);
+  const now = mounted ? Math.floor(Date.now() / 1000) : 0;
   const expired = now >= market.expiryUnix;
   const pYes = lmsrPriceYes(market.yesSupply, market.noSupply, market.liquidityB);
   const pNo = 1 - pYes;
@@ -242,7 +248,9 @@ function MarketCard({
     ? `Resolved: ${market.outcomeYes ? "YES" : "NO"} won`
     : expired
       ? "Expired — awaiting resolve"
-      : `Open — closes in ${formatCountdown(market.expiryUnix)}`;
+      : mounted
+        ? `Open — closes in ${formatCountdown(market.expiryUnix)}`
+        : "Open";
 
   return (
     <div style={card}>
@@ -371,6 +379,10 @@ function Terminal() {
   const [strike, setStrike] = useState("");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
+  // Hydration guard (F2): `nextHourClose()` in the Create button label is
+  // time-derived; render it only after mount (see MarketCard).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const loadMarkets = useCallback(async () => {
     try {
@@ -504,7 +516,11 @@ function Terminal() {
             disabled={!!busy || !wallet.publicKey}
             onClick={createMarket}
           >
-            {busy === "create" ? "…" : `Create market (closes ${new Date(nextHourClose() * 1000).toUTCString().slice(17, 22)} UTC)`}
+            {busy === "create"
+              ? "…"
+              : mounted
+                ? `Create market (closes ${new Date(nextHourClose() * 1000).toUTCString().slice(17, 22)} UTC)`
+                : "Create market"}
           </button>
           {!wallet.publicKey && (
             <span style={{ fontSize: 13, color: "#fbbf24" }}>Connect a wallet to trade.</span>
@@ -528,6 +544,35 @@ function Terminal() {
       {markets.map((m) => (
         <MarketCard key={m.pubkey.toBase58()} market={m} solPrice={solPrice} onRefresh={loadMarkets} />
       ))}
+
+      <section style={{ ...card, marginTop: 16 }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 16 }}>Try it yourself — devnet, free</h2>
+        <ol style={{ margin: "0 0 4px", paddingLeft: 20, fontSize: 13, color: "#c9c9d6", lineHeight: 1.7 }}>
+          <li>
+            Get devnet SOL: <code>solana airdrop 2 --url devnet</code> (Solana CLI).
+          </li>
+          <li>
+            Get devnet USDC (20 per request):{" "}
+            <a href="https://faucet.circle.com" target="_blank" rel="noreferrer">faucet.circle.com</a>{" "}
+            → Solana Devnet → paste your wallet address (1 request per asset + network every 2h).
+          </li>
+          <li>
+            Switch Phantom to Devnet (Settings → Developer Settings → Testnet Mode), then Connect above.
+          </li>
+          <li>
+            Create a market: set a strike, click Create market — a $6.93 LMSR subsidy comes from your devnet
+            USDC. The market closes at the next hour.
+          </li>
+          <li>
+            Trade from $0.10, then anyone can Resolve after expiry and winners Claim — 1 winning share pays
+            exactly $1.00 USDC.
+          </li>
+        </ol>
+        <p style={{ margin: "4px 0 0", fontSize: 12, color: "#9a9ab0" }}>
+          No real money — devnet only. Full walkthrough + proof of two exact-settlement live flows in the{" "}
+          <a href="https://github.com/Ipan8/hourglass" target="_blank" rel="noreferrer">README</a>.
+        </p>
+      </section>
 
       <footer style={{ marginTop: 32, fontSize: 12, color: "#666680" }}>
         <p>

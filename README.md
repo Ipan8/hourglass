@@ -95,6 +95,25 @@ anchor deploy --provider.cluster devnet
 Next.js terminal in `app/`: live markets, countdown to hour close, live SOL
 price from Pyth via RPC, buy YES/NO, positions + history. Deploy: Vercel.
 
+## Try it yourself (devnet, free)
+
+Live app: https://hourglass-ipan12.vercel.app/ — no market is open right now
+(markets live 1 hour each), so create your own in 5 steps:
+
+1. Get devnet SOL: `solana airdrop 2 --url devnet` (Solana CLI).
+2. Get devnet USDC (20 per request): https://faucet.circle.com → Solana
+   Devnet → paste your wallet address (1 request per asset + network every 2h).
+3. Switch Phantom to Devnet (Settings → Developer Settings → Testnet Mode),
+   then Connect on the app.
+4. Create a market: set a strike, click Create market — a $6.93 LMSR subsidy
+   comes from your devnet USDC. The market closes at the next hour.
+5. Trade from $0.10, then anyone can Resolve after expiry and winners Claim —
+   1 winning share pays exactly $1.00 USDC.
+
+No real money — devnet only. Proof of two exact-settlement live flows:
+`docs/devnet-transactions.md` ($14.898801 claimed exact to the base unit;
+$15.100184 exact; loser claim rejected).
+
 ## License
 
 MIT
