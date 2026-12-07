@@ -384,7 +384,7 @@ function Terminal() {
       const rows: MarketRow[] = all.map((m) => ({
         pubkey: m.publicKey,
         creator: m.account.creator as PublicKey,
-        strikeUsd1e6: (m.account.strikeUsd1e6 as BN).toNumber(),
+        strikeUsd1e6: (m.account.strikeUsd1E6 as BN).toNumber(),
         expiryUnix: (m.account.expiryUnix as BN).toNumber(),
         yesSupply: (m.account.yesSupply as BN).toNumber(),
         noSupply: (m.account.noSupply as BN).toNumber(),

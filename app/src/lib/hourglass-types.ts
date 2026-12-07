@@ -666,7 +666,7 @@ export type Hourglass = {
             "type": "pubkey"
           },
           {
-            "name": "strikeUsd1e6",
+            "name": "strikeUsd1E6",
             "type": "u64"
           },
           {
